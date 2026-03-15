@@ -1,0 +1,9 @@
+PyQt6
+Flask
+opencv-python
+numpy
+requests
+qrcode
+Pillow
+
+pip install PyQt6 Flask opencv-python numpy requests qrcode Pillow pyttsx3

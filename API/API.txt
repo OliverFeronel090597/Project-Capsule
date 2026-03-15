@@ -1,0 +1,53 @@
+api_id = 35954874
+api_hash = '2fead9bfa98413bc8e8e81631784c81a'
+
+oliver
+ngrok
+    DM33S68VHD
+    5P444P4SJP
+    XXMR5KW84E
+    AN5MSBMGX4
+    QZ7U7UJFZ9
+    2VAUTQ3HQJ
+    29HTQXXT4A
+    WT6QS6W9YM
+    UCYEUNJ944
+    KGRUKQVDSH
+
+ngrok auth
+    39p45PZ1VcPSmmP7wpMnQ1znhnH_saCCGzG9z6LFEhGdhq7g
+
+
+Queen
+ngrok
+    KVKW6NVP8D
+    2BXEJZRXSX
+    6PHPGMGX65
+    UR2G4WQET6
+    Y3BT273QFJ
+    ZP6XC8FXY7
+    WGJKG9TG8X
+    47ZEHE9YQF
+    T468EGH9YJ
+    6WD2K3K5CX
+
+ngrok auth
+    
+QUEEN_CORP
+ngrok
+    QC5YDMN4JP
+    MFXJW7NMTN
+    64CCR2P4TA
+    PM2F9TA7A2
+    9X448ZUMHD
+    DBRBRTJJPC
+    YTNCJSDKBE
+    V3GZB5SBGW
+    S7ZPMTPH2Y
+    4XM5TDZRRX
+
+ngrok_auth
+    ngrok authtoken 3AQ7qcPxRAC5flDH5J9UIoulYup_2u9JJE2Zhgas5RRqA9Pdj
+    ngrok config add-authtoken 3AQ7qcPxRAC5flDH5J9UIoulYup_2u9JJE2Zhgas5RRqA9Pdj
+
+    

@@ -1,0 +1,19 @@
+✅ Features Implemented
+
+EEPROM tracking of last servo to spin.
+
+Button short press → spin next servo, long press → reset sequence.
+
+D13 LED blink for execution feedback.
+
+Serial & SMS commands:
+
+"med time" → spin next servo
+
+"reset med" → reset to first servo
+
+"msg <text>" → send SMS
+
+"1 90" → direct servo command
+
+Servo spins to 180° and returns to 90°.
