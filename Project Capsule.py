@@ -2116,6 +2116,7 @@ class MainWindow(QMainWindow):
         self.med_check = MedCheck()
         # Connect signals
         self.med_check.message.connect(self.log_message)
+        self.med_check.serial_command.connect(self.send_command_auto)
         # Start the thread
         self.med_check.start()
 
@@ -2504,6 +2505,16 @@ class MainWindow(QMainWindow):
         else:
             self.log_message("❌ Failed to send command")
     
+    def send_command_auto(self, command):
+        """Send command to serial port"""
+
+        if self.serial_comm.send(command):
+            self.log_message(f"📤 Sent: {command}")
+            self.manual_command.clear()
+        else:
+            self.log_message("❌ Failed to send command")
+
+
     def clear_rx_display(self):
         """Clear received data display"""
         self.rx_display.clear()

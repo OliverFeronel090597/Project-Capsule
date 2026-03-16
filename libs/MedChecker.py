@@ -7,7 +7,7 @@ from libs.TextToSpeach import speak_text
 from libs.NewDbX import DatabaseConnector
 
 class MedCheck(QThread):
-    """Medication checker thread with patient detection and greetings."""
+    """Medication checker thread with controlled dispensing, logging and greeting."""
     message = pyqtSignal(str)
     serial_command = pyqtSignal(str)
 
@@ -15,25 +15,58 @@ class MedCheck(QThread):
         super().__init__(parent)
         self.running = True
         self.db = DatabaseConnector()
-        self.absence_start_time = None   # Countdown start when med time active
-        self.absence_alerted = False     # Alert once if no patient
-        self.greeted = False             # Greet once when patient seen
-        self.log_already = False
 
-        self.has_despense = False
+        self.reset_state()
+        self.last_warn_ts = 0  # avoid speech spam
 
+    # -------------------------
+    # State Reset Per Med Cycle
+    # -------------------------
+    def reset_state(self):
+        self.greeted = False
+        self.dispensed = False
+        self.logged_visible = False
+        self.logged_not_visible = False
+
+        # NEW SMS STATE
+        self.msg_sent_not_visible = False
+        self.msg_sent_taken = False
+
+    # -------------------------
+    # Safe DB Log Wrapper
+    # -------------------------
+    def log_status(self, med_id, med_name, person_name, hour, minute, dosage, notes, status):
+        self.db.add_log(
+            medication_id=med_id,
+            medication_name=med_name,
+            person_name=person_name,
+            hour=hour,
+            minute=minute,
+            dosage=dosage,
+            notes=notes,
+            medecine_count=1,
+            sent_by="system",
+            status=status
+        )
+
+    # -------------------------
+    # Thread Loop
+    # -------------------------
     def run(self):
+        prev_minute = -1
+
         while self.running:
             now = datetime.now()
             curr_h, curr_m = now.hour, now.minute
-
-            # ----------------------------
-            # Check current active meds
-            # ----------------------------
             meds = self.db.get_all_medications()
+
+            # Minute changed -> reset state
+            if curr_m != prev_minute:
+                self.reset_state()
+                prev_minute = curr_m
+
             if meds:
                 for row in meds:
-                    #  Eterate to med time's
                     med_id = row["id"]
                     hour = row["hour"]
                     minute = row["minute"]
@@ -41,90 +74,58 @@ class MedCheck(QThread):
                     dosage = row["dosage"] or ""
                     person_name = row["person_name"] or ""
                     notes = row["notes"] or ""
-                
-                    if curr_h == hour and curr_m == minute: # will do anything inside here
-                        print(f"MED TIME MATCH → {med_name} @ {hour:02d}:{minute:02d} for {person_name}") 
+
+                    # MED TIME MATCH
+                    if curr_h == hour and curr_m == minute:
+
+                        # GREETING (once)
                         if not self.greeted:
-                            speak_text(f"Medication Time {person_name}")
+                            speak_text(f"Medication time {person_name}")
+                            self.greeted = True
 
-                        if not self.has_despense:
-                            #We Despensing 1 time at a time only
+                        # DISPENSE (once)
+                        if not self.dispensed:
                             self.serial_command.emit("med time")
-                            speak_text(f"Despensing medicine")
-                            self.has_despense = True
+                            speak_text("Dispensing medicine")
+                            self.dispensed = True
 
+                        # PATIENT VISIBLE
+                        if Gvar.patient_detected:
 
-                    else:
-                        self.greeted = False
-                        self.has_despense = False           
-                    
+                            if not self.logged_visible:
+                                self.log_status(
+                                    med_id, med_name, person_name,
+                                    hour, minute, dosage, notes,
+                                    "Patient Visible"
+                                )
+                                self.logged_visible = True
 
+                            # SEND MESSAGE: patient finally took meds
+                            if not self.msg_sent_taken:
+                                self.serial_command.emit(f"msg <{person_name} has taken the medicine>")
+                                self.msg_sent_taken = True
 
+                        # PATIENT NOT VISIBLE
+                        else:
+                            if not self.logged_not_visible and not self.logged_visible:
+                                self.log_status(
+                                    med_id, med_name, person_name,
+                                    hour, minute, dosage, notes,
+                                    "Patient not Visible"
+                                )
+                                self.logged_not_visible = True
 
-            # if meds:
-            #     for row in meds:
-            #         #  Eterate to med time's
-            #         med_id = row["id"]
-            #         hour = row["hour"]
-            #         minute = row["minute"]
-            #         med_name = row["medication_name"]
-            #         dosage = row["dosage"] or ""
-            #         person_name = row["person_name"] or ""
-            #         notes = row["notes"] or ""
+                            # SPEAK (max every 10s)
+                            if time.time() - self.last_warn_ts > 10:
+                                speak_text(f"Please take your {med_name} {person_name}")
+                                self.last_warn_ts = time.time()
 
-            #         # If current time matches medication schedule
-            #         if curr_h == hour and curr_m == minute:
-            #             print(f"MED TIME MATCH → {med_name} @ {hour:02d}:{minute:02d} for {person_name}")
-
-            #             if Gvar.patient_detected:
-            #                 pass
-            #             else:
-            #                 pass
-
-            #             # Add log once
-            #             if not self.log_already:
-            #                 self.db.add_log(
-            #                     medication_id=med_id,
-            #                     medication_name=med_name,
-            #                     person_name=person_name,
-            #                     hour=hour,
-            #                     minute=minute,
-            #                     dosage=dosage,
-            #                     notes=notes,
-            #                     medecine_count=1,
-            #                     sent_by="system",
-            #                     status="Patient not Visible"
-            #                 )
-            #                 self.log_already = True
-
-            #             # ----------------------------
-            #             # Patient detection countdown
-            #             # ----------------------------
-            #             if Gvar.patient_detected:
-            #                 if not self.greeted:
-            #                     msg = f"Hello {person_name}, it's time to take {med_name}"
-            #                     print(msg)
-            #                     speak_text(msg)
-            #                     self.greeted = True
-            #                 self.absence_start_time = None
-            #                 self.absence_alerted = False
-            #             else:
-            #                 # Start countdown if not already started
-            #                 if self.absence_start_time is None:
-            #                     self.absence_start_time = time.time()
-
-            #                 # Check if >10 seconds absent
-            #                 if time.time() - self.absence_start_time > 10 and not self.absence_alerted:
-            #                     msg = f"No patient detected for {person_name} for 10 seconds"
-            #                     print(msg)
-            #                     speak_text(msg)
-            #                     self.absence_alerted = True
-
-            #         else:
-            #             self.log_already = False
-            #             self.greeted = False
-            #             self.absence_start_time = None
-            #             self.absence_alerted = False
+                            # SEND MESSAGE ONCE
+                            if not self.msg_sent_not_visible:
+                                self.serial_command.emit(
+                                    f"msg <{person_name} not taking medicine>"
+                                )
+                                self.msg_sent_not_visible = True
 
             time.sleep(1)
 
